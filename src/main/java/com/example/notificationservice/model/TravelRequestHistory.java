@@ -21,7 +21,6 @@ import java.time.LocalDateTime;
 public class TravelRequestHistory {
 
     @Id
-    @Field("id")
     private String id;
 
     @Indexed
