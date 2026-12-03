@@ -8,6 +8,7 @@ import com.example.notificationservice.repository.TravelRequestHistoryRepository
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 @RequiredArgsConstructor
 public class TravelRequestHistoryService {
 
+    private static final String topic = "travel-status-changed";
     private final TravelRequestHistoryRepository historyRepository;
     private final TravelRequestHistoryMapper historyMapper;
 
@@ -32,5 +34,12 @@ public class TravelRequestHistoryService {
         TravelRequestHistory entity = historyMapper.toEntity(dto);
 
         return historyMapper.toDto(historyRepository.save(entity));
+    }
+
+    @KafkaListener(topics = topic, groupId = "${spring.kafka.consumer.group-id}")
+    public void consumeRequest(CreationRecordDto creationRecordDto) {
+        TravelRequestHistory entity = historyMapper.toEntity(creationRecordDto);
+
+        historyRepository.save(entity);
     }
 }
