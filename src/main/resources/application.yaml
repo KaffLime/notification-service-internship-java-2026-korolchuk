@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: notification-service-internship-java-2026-korolchuk
+  mongodb:
+    uri: mongodb://admin:admin@localhost:27017/TravelRequestHistory?authSource=admin
+  mvc:
+    format:
+      date: ${app.format.date}
+      date-time: ${app.format.datetime}
+  kafka:
+    consumer:
+      group-id: main-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.example.internshipjava2026korolchuk.*"
+        spring.json.type.mapping: "com.example.internshipjava2026korolchuk.dto.NotificationRequestDto:com.example.notificationservice.dto.CreationRecordDto"
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+server:
+  port: 8081
+app:
+  format:
+    date: dd.MM.yyyy
+    datetime: dd.MM.yyyy HH:mm:ss
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always

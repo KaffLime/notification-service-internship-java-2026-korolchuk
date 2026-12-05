@@ -1,0 +1,40 @@
+services:
+  mongodb:
+    image: mongo:9.0.8
+    container_name: travel_requests_history_mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGODB_PASSWORD:-admin}
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    volumes:
+      - mongo-data:/var/lib/mongodb/data
+    networks:
+      shared_net:
+  notification-service:
+    container_name: notification-service
+    build: .
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_MONGODB_URI: mongodb://admin:${MONGODB_PASSWORD:-admin}@mongodb:27017/TravelRequestHistory?authSource=admin
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      shared_net:
+
+volumes:
+  mongo-data:
+
+networks:
+  shared_net:
+    external: true
+    name: project_network
