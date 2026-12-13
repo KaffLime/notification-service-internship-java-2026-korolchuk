@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Document(collection = "travel_requests_history")
 @Getter
@@ -38,4 +39,8 @@ public class TravelRequestHistory {
 
     @Field("channel")
     private TransferChannel channel;
+
+    @Indexed(unique = true)
+    @Field("idempotency_key")
+    private UUID idempotencyKey;
 }
