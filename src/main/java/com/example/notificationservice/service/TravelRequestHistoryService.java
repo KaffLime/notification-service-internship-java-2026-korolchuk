@@ -6,31 +6,43 @@ import com.example.notificationservice.mapper.TravelRequestHistoryMapper;
 import com.example.notificationservice.model.TravelRequestHistory;
 import com.example.notificationservice.repository.TravelRequestHistoryRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.util.UUID;
+
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TravelRequestHistoryService {
 
     private final TravelRequestHistoryRepository historyRepository;
     private final TravelRequestHistoryMapper historyMapper;
+    private final JsonMapper jsonMapper;
 
-    @Transactional(readOnly = true)
-    public Page<ResponseDto> getHistoryByTravelRequestId(@PathVariable Long id, Pageable pageable) {
+    public Page<ResponseDto> getHistoryByTravelRequestId(Long id, Pageable pageable) {
         Page<TravelRequestHistory> page = historyRepository.findByTravelRequestId(id, pageable);
 
         return page.map(historyMapper::toDto);
     }
 
-    @Transactional
-    public ResponseDto createTravelRequestHistoryRecord(@RequestBody CreationRecordDto dto) {
-        TravelRequestHistory entity = historyMapper.toEntity(dto);
+    public void createTravelRequestHistoryRecord(String idempotencyKey, String payload) {
+        CreationRecordDto dto = jsonMapper.readValue(payload, CreationRecordDto.class);
+        saveRecord(UUID.fromString(idempotencyKey), dto);
+    }
 
-        return historyMapper.toDto(historyRepository.save(entity));
+    public void saveRecord(UUID idempotencyKey, CreationRecordDto dto) {
+        TravelRequestHistory entity = historyMapper.toEntity(dto);
+        entity.setIdempotencyKey(idempotencyKey);
+
+        try {
+            historyRepository.insert(entity);
+        } catch (DuplicateKeyException ex) {
+            log.warn(ex.getMessage());
+        }
     }
 }

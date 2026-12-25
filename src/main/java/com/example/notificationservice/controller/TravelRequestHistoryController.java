@@ -1,6 +1,5 @@
 package com.example.notificationservice.controller;
 
-import com.example.notificationservice.dto.CreationRecordDto;
 import com.example.notificationservice.dto.ResponseDto;
 import com.example.notificationservice.service.TravelRequestHistoryService;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,7 +30,10 @@ public class TravelRequestHistoryController {
 
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public ResponseDto createTravelRequestHistoryRecord(@RequestBody CreationRecordDto dto) {
-        return historyService.createTravelRequestHistoryRecord(dto);
+    public void createTravelRequestHistoryRecord(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestBody String payload
+    ) {
+        historyService.createTravelRequestHistoryRecord(idempotencyKey, payload);
     }
 }
